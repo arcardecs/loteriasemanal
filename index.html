@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lotería Diaria — ARCADE</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Cinzel+Decorative:wght@700;900&family=IM+Fell+English+SC&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --c: #c8a96e;
+  --bg: #1a0f00;
+  --bg2: #2d1a00;
+  --glow: rgba(200,169,110,0.3);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%); color:var(--c); font-family:'Lato',sans-serif; min-height:100vh; overflow-x:hidden; transition:background 0.6s,color 0.5s; }
+body::before { content:''; position:fixed; inset:0; background:radial-gradient(ellipse at 15% 15%,var(--glow) 0%,transparent 55%),radial-gradient(ellipse at 85% 85%,var(--glow) 0%,transparent 55%),radial-gradient(ellipse at 50% 50%,var(--glow) 0%,transparent 70%); pointer-events:none; z-index:0; transition:background 0.6s; }
+body::after { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events:none; z-index:0; opacity:0.5; }
+.wrap { position:relative; z-index:1; max-width:860px; margin:0 auto; padding:20px; }
+
+/* HEADER */
+header { text-align:center; padding:22px 0 16px; border-bottom:1px solid var(--c); margin-bottom:26px; }
+.hflair { font-size:0.7rem; letter-spacing:6px; opacity:0.55; margin-bottom:3px; }
+.hbrand { font-family:'IM Fell English SC',serif; font-size:1rem; letter-spacing:5px; opacity:0.6; margin-bottom:3px; }
+h1 { font-family:'Cinzel Decorative',cursive; font-size:clamp(1.5rem,4vw,2.6rem); font-weight:900; text-shadow:0 0 28px var(--glow); }
+.hsub { font-family:'IM Fell English SC',serif; font-size:0.85rem; opacity:0.65; margin-top:5px; letter-spacing:2px; }
+
+/* DAYS */
+.days-wrap { margin-bottom:22px; }
+.days-wrap h2 { font-family:'IM Fell English SC',serif; font-size:0.85rem; letter-spacing:3px; margin-bottom:9px; opacity:0.65; text-align:center; }
+.days-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+.day-btn { padding:8px 3px; border:1px solid; border-radius:3px; cursor:pointer; font-family:'Lato',sans-serif; font-size:0.68rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; transition:all 0.3s; background:transparent; }
+.day-btn:hover { transform:translateY(-2px); filter:brightness(1.3); }
+.day-btn.active { filter:brightness(1.5); }
+.d-lunes     { color:#7ae8a0; border-color:#7ae8a0; }  .d-lunes.active     { background:rgba(122,232,160,0.15); box-shadow:0 0 16px rgba(122,232,160,0.4); }
+.d-martes    { color:#7ae8d4; border-color:#7ae8d4; }  .d-martes.active    { background:rgba(122,232,212,0.15); box-shadow:0 0 16px rgba(122,232,212,0.4); }
+.d-miercoles { color:#e87a7a; border-color:#e87a7a; }  .d-miercoles.active { background:rgba(232,122,122,0.15); box-shadow:0 0 16px rgba(232,122,122,0.4); }
+.d-jueves    { color:#b47ae8; border-color:#b47ae8; }  .d-jueves.active    { background:rgba(180,122,232,0.15); box-shadow:0 0 16px rgba(180,122,232,0.4); }
+.d-viernes   { color:#7ab0e8; border-color:#7ab0e8; }  .d-viernes.active   { background:rgba(122,176,232,0.15); box-shadow:0 0 16px rgba(122,176,232,0.4); }
+.d-sabado    { color:#e8a07a; border-color:#e8a07a; }  .d-sabado.active    { background:rgba(232,160,122,0.15); box-shadow:0 0 16px rgba(232,160,122,0.4); }
+.d-domingo   { color:#e8e87a; border-color:#e8e87a; }  .d-domingo.active   { background:rgba(232,232,122,0.15); box-shadow:0 0 16px rgba(232,232,122,0.4); }
+
+/* WIN NUMBER */
+.win-section { text-align:center; margin-bottom:22px; }
+.win-label { font-family:'IM Fell English SC',serif; letter-spacing:3px; font-size:0.78rem; opacity:0.58; margin-bottom:9px; }
+.win-row { display:flex; justify-content:center; gap:9px; }
+.win-digit { width:50px; height:66px; border:2px solid var(--c); display:flex; align-items:center; justify-content:center; font-family:'Playfair Display',serif; font-size:1.9rem; font-weight:900; position:relative; background:linear-gradient(135deg,rgba(255,255,255,0.03),transparent); box-shadow:0 0 14px var(--glow),inset 0 0 14px rgba(0,0,0,0.3); }
+.win-digit .pl { position:absolute; bottom:2px; right:3px; font-size:0.42rem; opacity:0.5; font-family:'Lato',sans-serif; }
+
+/* CUSTOMER */
+.cust-panel { border:1px solid rgba(200,169,110,0.28); padding:16px 18px; margin-bottom:22px; background:rgba(0,0,0,0.2); }
+.cust-panel h3 { font-family:'IM Fell English SC',serif; letter-spacing:3px; font-size:0.82rem; opacity:0.65; margin-bottom:12px; text-align:center; }
+.cust-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.fgroup { display:flex; flex-direction:column; gap:5px; }
+.fgroup label { font-size:0.68rem; letter-spacing:2px; opacity:0.58; text-transform:uppercase; }
+.finput { background:transparent; border:1px solid var(--c); color:var(--c); font-family:'Lato',sans-serif; font-size:0.9rem; padding:7px 11px; outline:none; transition:all 0.3s; border-radius:2px; width:100%; }
+.finput:focus { box-shadow:0 0 10px var(--glow); }
+.finput::placeholder { opacity:0.28; }
+select.finput { cursor:pointer; }
+select.finput option { background:#111; color:inherit; }
+
+/* PROGRESS BAR */
+.progress-wrap { margin-bottom:18px; }
+.progress-info { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:0.78rem; }
+.progress-info .prog-label { font-family:'IM Fell English SC',serif; letter-spacing:2px; opacity:0.65; }
+.progress-info .prog-count { font-family:'Playfair Display',serif; font-size:1rem; font-weight:700; }
+.prog-bar-bg { height:4px; background:rgba(200,169,110,0.15); border-radius:2px; }
+.prog-bar-fill { height:4px; background:var(--c); border-radius:2px; transition:width 0.4s; box-shadow:0 0 8px var(--glow); }
+
+/* DICE SECTION */
+.dice-section { margin-bottom:22px; }
+.section-title { font-family:'IM Fell English SC',serif; letter-spacing:3px; font-size:0.82rem; opacity:0.65; margin-bottom:12px; text-align:center; }
+.dice-row { display:flex; justify-content:center; gap:9px; margin-bottom:16px; flex-wrap:wrap; }
+.dice-slot { text-align:center; }
+.dice-slot label { display:block; font-size:0.62rem; letter-spacing:2px; opacity:0.48; margin-bottom:4px; }
+.dice-inp { width:56px; height:56px; border:1px dashed var(--c); background:transparent; color:var(--c); font-family:'Playfair Display',serif; font-size:1.6rem; font-weight:900; text-align:center; border-radius:4px; outline:none; transition:all 0.3s; -moz-appearance:textfield; }
+.dice-inp::-webkit-outer-spin-button,.dice-inp::-webkit-inner-spin-button { -webkit-appearance:none; }
+.dice-inp:focus { border-style:solid; box-shadow:0 0 12px var(--glow); }
+.roll-btn { display:block; margin:3px auto 0; padding:3px 7px; background:transparent; border:1px solid var(--c); color:var(--c); font-size:0.58rem; letter-spacing:1px; cursor:pointer; border-radius:3px; font-family:'Lato',sans-serif; font-weight:700; text-transform:uppercase; transition:all 0.2s; }
+.roll-btn:hover { background:var(--glow); transform:scale(1.05); }
+
+/* TICKET */
+.ticket { border:2px solid var(--c); padding:16px 20px; margin:0 auto 16px; max-width:520px; position:relative; background:linear-gradient(135deg,rgba(0,0,0,0.55),rgba(0,0,0,0.3)); box-shadow:0 0 28px var(--glow),0 0 56px rgba(0,0,0,0.5); }
+.ticket::before,.ticket::after { content:''; position:absolute; top:7px; bottom:7px; width:2px; background:repeating-linear-gradient(to bottom,var(--c) 0,var(--c) 4px,transparent 4px,transparent 8px); opacity:0.22; }
+.ticket::before { left:9px; } .ticket::after { right:9px; }
+.t-header { text-align:center; margin-bottom:9px; }
+.t-brand { font-family:'IM Fell English SC',serif; font-size:0.68rem; letter-spacing:5px; opacity:0.52; margin-bottom:2px; }
+.t-name  { font-family:'Cinzel Decorative',cursive; font-size:1.1rem; font-weight:900; }
+.t-day   { font-family:'IM Fell English SC',serif; font-size:0.72rem; letter-spacing:3px; opacity:0.72; margin-top:2px; }
+.t-client { font-size:0.74rem; opacity:0.75; margin-top:4px; letter-spacing:1px; }
+.t-div { height:1px; margin:7px 0; background:repeating-linear-gradient(to right,var(--c) 0,var(--c) 6px,transparent 6px,transparent 12px); opacity:0.32; }
+.t-num-row { display:flex; justify-content:center; gap:6px; margin:9px 0; }
+.t-digit { width:40px; height:52px; border:1px solid var(--c); display:flex; align-items:center; justify-content:center; font-family:'Playfair Display',serif; font-size:1.65rem; font-weight:900; background:rgba(0,0,0,0.4); }
+.t-footer { display:flex; justify-content:space-between; align-items:center; margin-top:7px; font-size:0.7rem; opacity:0.62; }
+
+/* BUTTONS */
+.btn-row { display:flex; gap:9px; justify-content:center; flex-wrap:wrap; margin-bottom:16px; }
+.btn { padding:10px 20px; border:2px solid var(--c); background:transparent; color:var(--c); font-family:'Lato',sans-serif; font-weight:700; font-size:0.78rem; letter-spacing:2px; text-transform:uppercase; cursor:pointer; transition:all 0.3s; position:relative; overflow:hidden; }
+.btn::before { content:''; position:absolute; inset:0; background:var(--c); transform:translateX(-100%); transition:transform 0.3s; z-index:-1; }
+.btn:hover::before { transform:translateX(0); }
+.btn:hover { color:var(--bg); }
+.btn:disabled { opacity:0.28; cursor:not-allowed; pointer-events:none; }
+.btn-p { background:var(--c); color:var(--bg); font-weight:900; }
+.btn-p:hover { color:var(--bg); }
+.btn-d { border-color:#e87a7a; color:#e87a7a; }
+.btn-d::before { background:#e87a7a; }
+.btn-d:hover { color:#fff; }
+.btn-sm { padding:7px 14px; font-size:0.7rem; }
+
+/* STATS */
+.stats-row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:16px; }
+.stat-box { border:1px solid rgba(200,169,110,0.28); padding:9px 14px; text-align:center; min-width:85px; }
+.sv { font-family:'Playfair Display',serif; font-size:1.2rem; font-weight:700; }
+.sl { font-size:0.58rem; letter-spacing:2px; opacity:0.52; margin-top:2px; text-transform:uppercase; }
+
+/* PRIZE TABLE */
+.prize-table { margin:14px 0; }
+.prize-table h3 { font-family:'IM Fell English SC',serif; letter-spacing:3px; font-size:0.78rem; opacity:0.62; margin-bottom:8px; text-align:center; }
+.prize-row { display:flex; justify-content:space-between; padding:4px 9px; border-bottom:1px solid rgba(200,169,110,0.07); font-size:0.72rem; gap:8px; }
+.prize-row.header-row { opacity:0.48; font-size:0.62rem; letter-spacing:1px; }
+.prize-row.section-row { opacity:0.55; font-size:0.68rem; letter-spacing:2px; font-family:'IM Fell English SC',serif; justify-content:center; padding:7px 9px 3px; border-bottom:none; }
+.prize-row.combo-row { background:rgba(200,169,110,0.04); }
+
+/* TICKETS LIST */
+.tlist { margin-top:12px; }
+.titem { border:1px solid rgba(200,169,110,0.22); margin-bottom:6px; transition:border-color 0.3s; overflow:hidden; }
+.titem-header { display:grid; grid-template-columns:auto 1fr auto auto auto auto; align-items:center; gap:8px; padding:8px 12px; cursor:pointer; }
+.titem-header:hover { background:rgba(200,169,110,0.04); }
+.titem-num  { font-family:'Playfair Display',serif; font-size:0.95rem; letter-spacing:4px; }
+.titem-name { font-size:0.72rem; opacity:0.58; }
+.titem-prize { font-size:0.78rem; text-align:right; white-space:nowrap; }
+.titem-prize.win { color:#7ae880; }
+.titem-prize.lose { opacity:0.42; }
+.titem-toggle { font-size:0.6rem; opacity:0.45; transition:transform 0.2s; user-select:none; padding:0 2px; }
+.titem-toggle.open { transform:rotate(180deg); }
+.tcap { background:transparent; border:1px solid rgba(200,169,110,0.38); color:var(--c); font-size:0.62rem; padding:3px 7px; cursor:pointer; transition:all 0.2s; font-family:'Lato',sans-serif; }
+.tcap:hover { background:rgba(200,169,110,0.15); }
+.tdel { background:transparent; border:1px solid rgba(232,122,122,0.38); color:#e87a7a; font-size:0.62rem; padding:3px 7px; cursor:pointer; transition:all 0.2s; font-family:'Lato',sans-serif; }
+.tdel:hover { background:rgba(232,122,122,0.18); }
+.titem-rolls { display:none; padding:0 12px 10px; border-top:1px solid rgba(200,169,110,0.1); }
+.titem-rolls.open { display:block; }
+.roll-detail { display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid rgba(200,169,110,0.07); font-size:0.72rem; gap:10px; }
+.roll-detail:last-child { border-bottom:none; }
+.roll-detail-num { font-family:'Playfair Display',serif; letter-spacing:3px; font-size:0.85rem; }
+.roll-detail-prize { white-space:nowrap; }
+.roll-detail-prize.win { color:#7ae880; }
+.roll-detail-prize.lose { opacity:0.38; }
+
+.clear-wrap { text-align:center; margin-top:12px; padding-top:12px; border-top:1px solid rgba(200,169,110,0.12); }
+
+/* MODAL */
+.modal-ov { position:fixed; inset:0; background:rgba(0,0,0,0.88); display:flex; align-items:center; justify-content:center; z-index:100; opacity:0; pointer-events:none; transition:opacity 0.4s; backdrop-filter:blur(4px); }
+.modal-ov.show { opacity:1; pointer-events:all; }
+.modal { border:2px solid var(--c); padding:32px 40px; max-width:440px; width:90%; text-align:center; background:var(--bg2); box-shadow:0 0 56px var(--glow),0 0 110px rgba(0,0,0,0.8); transform:scale(0.85) translateY(14px); transition:transform 0.4s; }
+.modal-ov.show .modal { transform:scale(1) translateY(0); }
+.m-icon  { font-size:2rem; margin-bottom:10px; display:block; }
+.m-title { font-family:'Cinzel Decorative',cursive; font-size:1.3rem; margin-bottom:7px; }
+.m-amount { font-family:'Playfair Display',serif; font-size:2.6rem; font-weight:900; margin:10px 0; }
+.m-info  { font-size:0.82rem; opacity:0.72; margin-bottom:16px; line-height:1.6; }
+
+.sep { height:1px; background:repeating-linear-gradient(to right,var(--c) 0,var(--c) 4px,transparent 4px,transparent 10px); opacity:0.16; margin:16px 0; }
+
+/* ROLL STATUS badge */
+.roll-status { text-align:center; font-family:'IM Fell English SC',serif; font-size:0.9rem; letter-spacing:2px; padding:8px 0; margin-bottom:8px; }
+.roll-status span { opacity:0.7; }
+.roll-status strong { font-size:1.1rem; }
+
+@keyframes roll { 0%{transform:rotateX(0)scale(1)} 50%{transform:rotateX(360deg)scale(1.1)} 100%{transform:rotateX(720deg)scale(1)} }
+.rolling { animation:roll 0.45s ease; }
+/* CLIENT HISTORY */
+#histSection { margin-top:4px; }
+.hitem { border:1px solid rgba(200,169,110,0.18); padding:10px 14px; margin-bottom:8px; background:rgba(0,0,0,0.25); }
+.hitem-header { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.hitem-name  { font-family:'Playfair Display',serif; font-size:0.95rem; flex:1; }
+.hitem-count { font-family:'Playfair Display',serif; font-size:1.1rem; font-weight:700; white-space:nowrap; }
+.hitem-left  { font-size:0.7rem; opacity:0.55; white-space:nowrap; }
+.hprogress-bg { height:6px; background:rgba(255,255,255,0.08); position:relative; }
+.hprogress-fill { height:100%; transition:width 0.4s ease; }
+.hitem-days  { margin-top:7px; display:flex; flex-wrap:wrap; gap:5px; }
+.hday-badge  { font-size:0.62rem; padding:2px 8px; border:1px solid; opacity:0.75; letter-spacing:1px; }
+.hdel { background:transparent; border:1px solid rgba(232,122,122,0.38); color:#e87a7a; font-size:0.58rem; padding:2px 7px; cursor:pointer; font-family:'Lato',sans-serif; margin-left:auto; }
+.hdel:hover { background:rgba(232,122,122,0.15); }
+.hitem-complete { opacity:0.5; }
+.hitem-complete .hitem-name::after { content:' ✓'; font-size:0.75rem; opacity:0.7; }
+
+@keyframes slideIn { from{opacity:0;transform:translateY(-5px)} to{opacity:1;transform:translateY(0)} }
+.slide-in { animation:slideIn 0.28s ease; }
+
+/* MODO BATCH */
+.mode-toggle { display:flex; justify-content:center; gap:0; margin-bottom:16px; }
+.mode-btn { padding:7px 20px; border:1px solid var(--c); background:transparent; color:var(--c); font-family:'Lato',sans-serif; font-size:0.7rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; cursor:pointer; transition:all 0.2s; }
+.mode-btn:first-child { border-radius:3px 0 0 3px; border-right:none; }
+.mode-btn:last-child  { border-radius:0 3px 3px 0; }
+.mode-btn.active { background:var(--c); color:var(--bg); }
+.mode-btn:not(.active):hover { background:var(--glow); }
+
+.batch-grid { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
+.batch-row { display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px dashed rgba(200,169,110,0.25); border-radius:4px; transition:border-color 0.3s; }
+.batch-row.ready { border-color:var(--c); border-style:solid; }
+.batch-row-label { font-family:'IM Fell English SC',serif; font-size:0.7rem; opacity:0.5; min-width:56px; letter-spacing:1px; }
+.batch-dice-wrap { display:flex; gap:5px; flex:1; justify-content:center; }
+.batch-dice-inp { width:46px; height:46px; border:1px dashed var(--c); background:transparent; color:var(--c); font-family:'Playfair Display',serif; font-size:1.4rem; font-weight:900; text-align:center; border-radius:4px; outline:none; transition:all 0.2s; -moz-appearance:textfield; }
+.batch-dice-inp::-webkit-outer-spin-button,.batch-dice-inp::-webkit-inner-spin-button { -webkit-appearance:none; }
+.batch-dice-inp:focus { border-style:solid; box-shadow:0 0 8px var(--glow); }
+.batch-row-roll { padding:4px 9px; background:transparent; border:1px solid var(--c); color:var(--c); font-size:0.62rem; cursor:pointer; border-radius:3px; font-family:'Lato',sans-serif; font-weight:700; letter-spacing:1px; text-transform:uppercase; transition:all 0.2s; white-space:nowrap; }
+.batch-row-roll:hover { background:var(--glow); }
+.batch-row-status { font-size:0.7rem; min-width:18px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="hflair">✦ ✦ ✦</div>
+    <div class="hbrand">ARCADE</div>
+    <h1>Lotería Diaria</h1>
+    <div class="hsub">La Suerte en Tus Manos</div>
+  </header>
+
+  <!-- DAYS -->
+  <div class="days-wrap">
+    <h2>✦ Selecciona el Día ✦</h2>
+    <div class="days-grid" id="daysGrid"></div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- WIN NUMBER -->
+  <div class="win-section" id="winSection" style="display:none">
+    <div class="win-label">✦ Número Ganador del Día ✦</div>
+    <div class="win-row" id="winRow"></div>
+  </div>
+
+  <!-- CUSTOMER -->
+  <div class="cust-panel" id="custPanel" style="display:none">
+    <h3>✦ Datos del Cliente ✦</h3>
+    <div class="cust-fields">
+      <div class="fgroup">
+        <label>Nombre del cliente</label>
+        <input class="finput" id="custName" type="text" placeholder="Ej. María García" oninput="onNameInput()" />
+      </div>
+      <div class="fgroup">
+        <label>Cantidad de boletos</label>
+        <select class="finput" id="ticketQty" onchange="onQtyChange()"></select>
+      </div>
+    </div>
+  </div>
+
+  <!-- DICE SECTION -->
+  <div class="dice-section" id="diceSection" style="display:none">
+
+    <div class="roll-status" id="rollStatus"></div>
+
+    <!-- TOGGLE MODO -->
+    <div class="mode-toggle" id="modeToggle">
+      <button class="mode-btn active" id="modeBtnClassic" onclick="setMode('classic')">&#127922; Clasico</button>
+      <button class="mode-btn" id="modeBtnBatch" onclick="setMode('batch')">&#9889; Rapido</button>
+    </div>
+
+    <!-- MODO CLASICO -->
+    <div id="classicMode">
+      <div class="section-title" id="diceTitle">&#10022; Tira los Dados &mdash; Boleto 1 &#10022;</div>
+      <div class="dice-row" id="diceRow"></div>
+
+      <!-- TICKET PREVIEW -->
+      <div class="ticket" id="captureArea">
+        <div class="t-header">
+          <div class="t-brand">ARCADE</div>
+          <div class="t-name" id="tName">Loteria Diaria</div>
+          <div class="t-day"  id="tDay">&mdash; Selecciona un dia &mdash;</div>
+          <div class="t-client" id="tClient"></div>
+        </div>
+        <div class="t-div"></div>
+        <div class="t-num-row" id="tDigits"></div>
+        <div class="t-div"></div>
+        <div class="t-footer">
+          <span id="tPrice">3.000&euro; / boleto</span>
+          <span id="tTicketNum">#0000001</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" onclick="rollAll()">&#127922; Tirar Todos</button>
+        <button class="btn btn-p" id="confirmBtn" onclick="confirmRoll()">&#10004; Confirmar Tirada</button>
+        <button class="btn btn-sm" onclick="captureTicket()">&#128248; Capturar</button>
+      </div>
+    </div>
+
+    <!-- MODO RAPIDO (BATCH) -->
+    <div id="batchMode" style="display:none">
+      <div class="section-title">&#10022; Introduce todos los numeros de una vez &#10022;</div>
+      <div class="btn-row" style="margin-bottom:10px">
+        <button class="btn" onclick="batchRollAll()">&#127922; Tirar Todos los Boletos</button>
+      </div>
+      <div class="batch-grid" id="batchGrid"></div>
+      <div class="btn-row">
+        <button class="btn btn-p" id="batchConfirmBtn" onclick="confirmBatch()">&#10004; Confirmar Todos</button>
+        <button class="btn btn-sm" onclick="captureTicket()">&#128248; Capturar</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row" id="statsRow" style="display:none">
+    <div class="stat-box"><div class="sv" id="sSold">0</div><div class="sl">Boletos</div></div>
+    <div class="stat-box"><div class="sv" id="sSpent">0€</div><div class="sl">Gastado</div></div>
+    <div class="stat-box"><div class="sv" id="sWon">0€</div><div class="sl">Ganado</div></div>
+    <div class="stat-box" id="sPoolBox" title="Máximo en efectivo por cliente, cualquier día"><div class="sv" id="sPool">25.000€</div><div class="sl" id="sPoolLbl">Máx. / Cliente</div></div>
+  </div>
+
+  <div class="prize-table" id="prizeTable" style="display:none">
+    <h3>✦ Tabla de Premios ✦</h3>
+    <div class="prize-row header-row"><span>Coincidencias exactas</span><span>Reparto de probabilidad</span><span>Rango de valor</span></div>
+    <div class="prize-row"><span>0 exactas</span><span>Sin premio</span><span>siempre</span></div>
+    <div class="prize-row"><span>1 exacta</span><span>50% 🪙 / 20% 🎁 / 30% 🎲</span><span>2-3 mon · 2 ítems · 800-1.500€</span></div>
+    <div class="prize-row"><span>2 exactas</span><span>35% 💶 / 20% 🪙 / 30% 🎁 / 15% 🎲</span><span>3k-6k€ · 4-6 mon · 3-5 ítems · 1.5k-3k€</span></div>
+    <div class="prize-row"><span>3 exactas</span><span>40% 💶 / 25% 🪙 / 20% 🎁 / 15% 🎲</span><span>8k-15k€ · 6-8 mon · 5-7 ítems · 3k-4k€</span></div>
+    <div class="prize-row"><span>4 exactas</span><span>50% 💶 / 20% 🪙 / 20% 🎁 / 10% 🎲</span><span>15k-22k€ · 8-10 mon · 7-9 ítems · 4k-5k€</span></div>
+    <div class="prize-row"><span>5 exactas 🏆</span><span>60% 💶 / 15% 🪙 / 15% 🎁 / 10% 🎲</span><span>25.000€ · 10 mon · 10 ítems · 5.000€</span></div>
+    <div class="prize-row section-row"><span colspan="3">— Leyenda —</span></div>
+    <div class="prize-row" style="font-size:0.65rem;opacity:0.6"><span colspan="3">💶 Efectivo · 🪙 Monedas Arcade (750 c/u) · 🎁 Ítems Exclusivos (500 c/u) · 🎲 Premio Random</span></div>
+    <div class="prize-row section-row"><span colspan="3">— Cap diario por persona —</span></div>
+    <div class="prize-row"><span>🗓 Cualquier día</span><span>25.000€ máx. en efectivo</span><span>el resto se reparte en 🪙/🎁/🎲</span></div>
+  </div>
+
+  <!-- PURCHASED LIST -->
+  <div id="purchSection" style="display:none">
+    <div class="sep"></div>
+    <div class="section-title">✦ Boletos del Día ✦</div>
+    <div class="tlist" id="tList"></div>
+    <div class="clear-wrap">
+      <button class="btn btn-d" onclick="confirmClear()">🗑 Limpiar — Siguiente Cliente</button>
+    </div>
+  </div>
+
+  <!-- CLIENT HISTORY -->
+  <div id="histSection">
+    <div class="sep"></div>
+    <div class="section-title" style="display:flex;align-items:center;justify-content:space-between">
+      <span>✦ Historial de Clientes ✦</span>
+      <button class="btn btn-d" style="font-size:0.6rem;padding:5px 12px" onclick="confirmClearAllHistory()">🗑 Limpiar Todo</button>
+    </div>
+    <div id="histList" style="margin-top:8px"></div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-ov" id="modal">
+  <div class="modal">
+    <span class="m-icon" id="mIcon">🏆</span>
+    <div class="m-title" id="mTitle">¡PREMIO!</div>
+    <div class="m-amount" id="mAmount">0€</div>
+    <div class="m-info" id="mInfo"></div>
+    <button class="btn" id="mBtn" onclick="closeModal()">Continuar</button>
+  </div>
+</div>
+
+<script>
+// ─────────── CONFIG ───────────
+const DAYS = [
+  { id:'lunes',     name:'Lunes',     short:'LUN', color:'#f472b6', bg:'#240016', bg2:'#3d0026' },
+  { id:'martes',    name:'Martes',    short:'MAR', color:'#7ae8d4', bg:'#00241f', bg2:'#003d36' },
+  { id:'miercoles', name:'Miércoles', short:'MIÉ', color:'#e87a7a', bg:'#260000', bg2:'#3d0000' },
+  { id:'jueves',    name:'Jueves',    short:'JUE', color:'#b47ae8', bg:'#180020', bg2:'#280038' },
+  { id:'viernes',   name:'Viernes',   short:'VIE', color:'#7ab0e8', bg:'#001624', bg2:'#002238' },
+  { id:'sabado',    name:'Sábado',    short:'SÁB', color:'#e8a07a', bg:'#241000', bg2:'#3d1800' },
+  { id:'domingo',   name:'Domingo',   short:'DOM', color:'#e8e87a', bg:'#241f00', bg2:'#3d3500' },
+];
+const PRICE              = 3000;
+const MAX                = 20;
+const DAILY_LIMIT        = 300000;  // total daily cash budget global
+const PER_PERSON_WEEKDAY = 25000;   // máx por sesión, cualquier día
+const PER_PERSON_WEEKEND = 25000;   // máx por sesión, cualquier día
+const WEEKLY_PERSON_CAP  = 100000;  // máx en efectivo por persona a la semana
+const WEEKEND_DAYS       = ['sabado','domingo'];
+
+function isWeekend(dayId) { return WEEKEND_DAYS.includes(dayId); }
+function getPersonCapForDay(dayId) {
+  return 25000; // máximo por persona, sea el día que sea
+}
+// Keep legacy alias used elsewhere
+const PER_PERSON_CAP = PER_PERSON_WEEKDAY;
+
+// ─────────── STATE ───────────
+let winNums       = {};
+let tickets       = [];
+let tId           = 1;
+let day           = null;
+let dailyPool     = {};
+// clientHistory: { "nombre_normalizado": { name, totalBoletos, sessions:[{day,date,qty,spent,won}] } }
+let clientHistory = {};
+
+// Session state (current client flow)
+let session = {
+  name: '',
+  qty: 1,
+  currentRoll: 0,
+  rolls: [],
+  rollResults: [],
+  dice: [null,null,null,null,null],
+  sessionCash: 0,
+};
+
+// ─────────── STORAGE ───────────
+function save() {
+  try {
+    localStorage.setItem('ld4_wn',   JSON.stringify(winNums));
+    localStorage.setItem('ld4_tk',   JSON.stringify(tickets));
+    localStorage.setItem('ld4_id',   tId);
+    localStorage.setItem('ld4_pool', JSON.stringify(dailyPool));
+    localStorage.setItem('ld4_ch',   JSON.stringify(clientHistory));
+  } catch(e) {}
+}
+function load() {
+  try {
+    const w=localStorage.getItem('ld4_wn'), t=localStorage.getItem('ld4_tk'),
+          id=localStorage.getItem('ld4_id'), p=localStorage.getItem('ld4_pool'),
+          ch=localStorage.getItem('ld4_ch');
+    if(w)  winNums=JSON.parse(w);
+    if(t)  tickets=JSON.parse(t);
+    if(id) tId=parseInt(id)||1;
+    if(p)  dailyPool=JSON.parse(p);
+    if(ch) clientHistory=JSON.parse(ch);
+  } catch(e) {}
+}
+
+// ─────────── POOL HELPERS ───────────
+function poolKey(dayId) {
+  const n=new Date();
+  return `${dayId}_${n.getFullYear()}-${n.getMonth()+1}-${n.getDate()}`;
+}
+function getPoolEntry(dayId) {
+  const k=poolKey(dayId);
+  if(!dailyPool[k]) dailyPool[k]={ used:0, clients:{} };
+  Object.keys(dailyPool).forEach(x=>{ if(x.startsWith(dayId+'_')&&x!==k) delete dailyPool[x]; });
+  return dailyPool[k];
+}
+function getDailyUsed(dayId)      { return getPoolEntry(dayId).used; }
+function getDailyRemaining(dayId) { return Math.max(0, DAILY_LIMIT - getDailyUsed(dayId)); }
+function getPersonCap(dayId)      { return Math.min(getPersonCapForDay(dayId), getDailyRemaining(dayId)); }
+
+// How much cash this client has won THIS week (Mon–Sun)
+function getClientWeeklyCash(name) {
+  const key = clientKey(name);
+  const entry = clientHistory[key];
+  if(!entry || !entry.sessions) return 0;
+  // Get current week bounds (Mon 00:00 to Sun 23:59)
+  const now = new Date();
+  const dow = (now.getDay() + 6) % 7; // 0=Mon … 6=Sun
+  const weekStart = new Date(now); weekStart.setHours(0,0,0,0); weekStart.setDate(now.getDate() - dow);
+  const weekEnd   = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 7);
+  return entry.sessions.reduce((sum, s) => {
+    if(!s.weekTs) return sum + (s.cashWon || 0); // legacy entries without timestamp — count them
+    const d = new Date(s.weekTs);
+    return (d >= weekStart && d < weekEnd) ? sum + (s.cashWon || 0) : sum;
+  }, 0);
+}
+
+// How much cash can still be awarded in the current session
+// respects: daily session cap, global daily pool, AND weekly person cap
+function sessionCashAvailable(dayId) {
+  const dailyCap   = getPersonCap(dayId);
+  const weeklyCash = getClientWeeklyCash(session.name);
+  const weeklyLeft = Math.max(0, WEEKLY_PERSON_CAP - weeklyCash);
+  const effectiveCap = Math.min(dailyCap, weeklyLeft);
+  return Math.max(0, effectiveCap - (session.sessionCash || 0));
+}
+
+function commitToPool(dayId, amount) {
+  const entry = getPoolEntry(dayId);
+  entry.used = (entry.used||0) + amount;
+  save();
+}
+
+// ─────────── WINNING NUMBER ───────────
+function dayKey(id) { const n=new Date(); return `${id}_${n.getFullYear()}-${n.getMonth()+1}-${n.getDate()}`; }
+function getWin(id) {
+  const k=dayKey(id);
+  if(winNums[k]) return winNums[k];
+  Object.keys(winNums).forEach(x=>{ if(x.startsWith(id+'_')&&x!==k) delete winNums[x]; });
+  const n=Array.from({length:5},()=>Math.floor(Math.random()*10));
+  winNums[k]=n; save(); return n;
+}
+
+function hexRgba(h,a) { const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16); return `rgba(${r},${g},${b},${a})`; }
+
+// ─────────── INIT ───────────
+load();
+buildDays();
+buildQty();
+renderClientHistory();
+buildDice();
+
+function buildDays() {
+  const g=document.getElementById('daysGrid');
+  DAYS.forEach(d=>{
+    const b=document.createElement('button');
+    b.className=`day-btn d-${d.id}`; b.id=`db-${d.id}`;
+    b.textContent=d.short; b.title=d.name;
+    b.onclick=()=>selectDay(d,b);
+    g.appendChild(b);
+  });
+}
+function buildQty() {
+  const s=document.getElementById('ticketQty');
+  for(let i=1;i<=MAX;i++){
+    const o=document.createElement('option');
+    o.value=i; o.textContent=`${i} boleto${i>1?'s':''} — ${(i*PRICE).toLocaleString('es-ES')}€`;
+    s.appendChild(o);
+  }
+}
+function buildDice() {
+  const c=document.getElementById('diceRow'); c.innerHTML='';
+  for(let i=0;i<5;i++){
+    const s=document.createElement('div'); s.className='dice-slot';
+    s.innerHTML=`<label>Dado ${i+1}</label>
+      <input class="dice-inp" id="di${i}" type="number" min="1" max="10" placeholder="?" oninput="onDice(${i},this.value)"/>
+      <button class="roll-btn" onclick="rollOne(${i})">🎲</button>`;
+    c.appendChild(s);
+  }
+  updateTicketPreview();
+}
+
+// ─────────── MODO (clásico / batch) ───────────
+let currentMode = 'classic';
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('classicMode').style.display = mode === 'classic' ? '' : 'none';
+  document.getElementById('batchMode').style.display   = mode === 'batch'   ? '' : 'none';
+  document.getElementById('modeBtnClassic').classList.toggle('active', mode === 'classic');
+  document.getElementById('modeBtnBatch').classList.toggle('active', mode === 'batch');
+  if(mode === 'batch') buildBatchGrid();
+}
+
+function buildBatchGrid() {
+  const qty = session.qty || 1;
+  const grid = document.getElementById('batchGrid');
+  grid.innerHTML = '';
+  for(let r = 0; r < qty; r++) {
+    const row = document.createElement('div');
+    row.className = 'batch-row';
+    row.id = `brow-${r}`;
+    let diceHTML = '';
+    for(let d = 0; d < 5; d++) {
+      diceHTML += `<input class="batch-dice-inp" id="bd-${r}-${d}" type="number" min="1" max="10" placeholder="?" oninput="onBatchDice(${r},${d},this.value)" />`;
+    }
+    row.innerHTML = `
+      <span class="batch-row-label">Boleto ${r+1}</span>
+      <div class="batch-dice-wrap">${diceHTML}</div>
+      <button class="batch-row-roll" onclick="batchRollRow(${r})">🎲 Auto</button>
+      <span class="batch-row-status" id="bst-${r}"></span>
+    `;
+    grid.appendChild(row);
+  }
+}
+
+function onBatchDice(row, col, val) {
+  let v = parseInt(val);
+  const inp = document.getElementById(`bd-${row}-${col}`);
+  if(isNaN(v) || v < 1) { inp._val = null; }
+  else if(v > 10) { v = 10; inp.value = 10; inp._val = 0; }
+  else { inp._val = v === 10 ? 0 : v; }
+  updateBatchRowStatus(row);
+  // Auto-advance focus to next input
+  if(inp._val !== null && inp._val !== undefined && col < 4) {
+    document.getElementById(`bd-${row}-${col+1}`)?.focus();
+  }
+}
+
+function updateBatchRowStatus(row) {
+  const vals = getBatchRowValues(row);
+  const ready = vals.every(v => v !== null);
+  const rowEl = document.getElementById(`brow-${row}`);
+  const stEl  = document.getElementById(`bst-${row}`);
+  if(rowEl) rowEl.classList.toggle('ready', ready);
+  if(stEl)  stEl.textContent = ready ? '✓' : '';
+}
+
+function getBatchRowValues(row) {
+  const vals = [];
+  for(let d = 0; d < 5; d++) {
+    const inp = document.getElementById(`bd-${row}-${d}`);
+    vals.push(inp ? (inp._val !== undefined ? inp._val : null) : null);
+  }
+  return vals;
+}
+
+function batchRollRow(row) {
+  for(let d = 0; d < 5; d++) {
+    const v = Math.floor(Math.random()*10)+1;
+    const inp = document.getElementById(`bd-${row}-${d}`);
+    if(inp) { inp.value = v; inp._val = v === 10 ? 0 : v; inp.classList.remove('rolling'); void inp.offsetWidth; inp.classList.add('rolling'); setTimeout(()=>inp.classList.remove('rolling'),450); }
+  }
+  updateBatchRowStatus(row);
+}
+
+function batchRollAll() {
+  const qty = session.qty || 1;
+  for(let r = 0; r < qty; r++) batchRollRow(r);
+}
+
+function confirmBatch() {
+  if(!day) return;
+  const qty = session.qty || 1;
+  // Collect all rows
+  const allRolls = [];
+  for(let r = 0; r < qty; r++) {
+    const vals = getBatchRowValues(r);
+    if(vals.some(v => v === null)) {
+      alert(`¡El boleto ${r+1} no está completo! Rellena los 5 dados.`);
+      document.getElementById(`bd-${r}-${vals.indexOf(null)}`)?.focus();
+      return;
+    }
+    allRolls.push(vals);
+  }
+
+  const used = tickets.filter(t => t.day === day.id).length;
+  if(used + qty > MAX) { alert(`Límite de ${MAX} boletos alcanzado hoy.`); return; }
+
+  const wn = getWin(day.id);
+
+  // Plan all prizes at once
+  session.rolls = allRolls;
+  session.qty   = qty;
+  const rollResults = planSessionPrizes(allRolls, wn);
+  session.rollResults = rollResults;
+  session.currentRoll = qty;
+
+  // Save to tickets
+  const name = (session.name || '').trim() || 'Anónimo';
+  const totalSpent = qty * PRICE;
+  const rollPrizes = rollResults.map(r => r.amount);
+  const bestRawPrize = Math.max(...rollPrizes);
+  const bestRollIdx  = rollPrizes.indexOf(bestRawPrize);
+  const bestRoll     = allRolls[bestRollIdx];
+  const bestCombo    = rollResults[bestRollIdx].combo;
+  const totalCashAwarded = rollResults.filter(r=>!r.combo && r.amount>0).reduce((a,r)=>a+r.amount,0);
+  if(totalCashAwarded > 0) commitToPool(day.id, totalCashAwarded);
+
+  const batchId = tId;
+  allRolls.forEach((roll, i) => {
+    const matchPositions = roll.map((d, pi) => d === wn[pi] ? pi : -1).filter(p => p >= 0);
+    tickets.push({
+      day: day.id, dayName: day.name,
+      number: roll, winNumber: [...wn],
+      rollPrize: rollPrizes[i], rollCombo: rollResults[i].combo?.name || null,
+      rollMatches: matchPositions,
+      awarded: i === bestRollIdx ? bestRawPrize : 0,
+      awardedCombo: i === bestRollIdx ? (bestCombo?.name || null) : null,
+      clientName: name, qty, spent: totalSpent,
+      ticketId: tId, color: day.color,
+      batch: batchId, batchIndex: i,
+    });
+    tId++;
+  });
+  save();
+  updateStats();
+  renderList();
+  updateClientHistory(name, qty, totalSpent, totalCashAwarded, day);
+  renderClientHistory();
+
+  // Show final result
+  showFinalResult(bestRawPrize, bestCombo, bestRoll, wn, name, qty, totalSpent, rollResults);
+
+  // Reset
+  session = { name:'', qty:1, currentRoll:0, rolls:[], rollResults:[], dice:[null,null,null,null,null], sessionCash:0 };
+  document.getElementById('custName').value='';
+  document.getElementById('ticketQty').value=1;
+  clearDice();
+  buildBatchGrid();
+  updateProgress();
+  updateRollTitle();
+  updatePreviewHeader();
+}
+
+// ─────────── SELECT DAY ───────────
+function selectDay(d, btn) {
+  day=d;
+  session = { name:'', qty:1, currentRoll:0, rolls:[], rollResults:[], dice:[null,null,null,null,null], sessionCash:0 };
+
+  document.documentElement.style.setProperty('--c',  d.color);
+  document.documentElement.style.setProperty('--bg', d.bg);
+  document.documentElement.style.setProperty('--bg2',d.bg2);
+  document.documentElement.style.setProperty('--glow',hexRgba(d.color,0.45));
+
+  document.querySelectorAll('.day-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+
+  // Show panels
+  ['winSection','diceSection','custPanel','prizeTable'].forEach(id=>document.getElementById(id).style.display='block');
+  document.getElementById('statsRow').style.display='flex';
+
+  renderWin(getWin(d.id));
+  document.getElementById('tDay').textContent=`— ${d.name} —`;
+  document.getElementById('tName').style.color=d.color;
+
+  clearDice();
+  updatePreviewHeader();
+  updateProgress();
+  updateTicketPreview();
+  updateStats();
+  renderList();
+  if(currentMode === 'batch') buildBatchGrid();
+}
+
+function renderWin(wn) {
+  const r=document.getElementById('winRow'); r.innerHTML='';
+  wn.forEach((d,i)=>{ const div=document.createElement('div'); div.className='win-digit'; div.innerHTML=`${d}<span class="pl">P${i+1}</span>`; r.appendChild(div); });
+}
+
+// ─────────── CUSTOMER INPUTS ───────────
+function onNameInput() {
+  session.name = document.getElementById('custName').value;
+  updatePreviewHeader();
+}
+function onQtyChange() {
+  const newQty = parseInt(document.getElementById('ticketQty').value||1);
+  // Only allow change before any roll has been confirmed
+  if (session.currentRoll > 0) {
+    alert('Ya empezaste a tirar. Termina esta sesión o límpiala antes de cambiar la cantidad.');
+    document.getElementById('ticketQty').value = session.qty;
+    return;
+  }
+  session.qty = newQty;
+  session.rolls = [];
+  updateProgress();
+  updateRollTitle();
+  updateStats();
+  if(currentMode === 'batch') buildBatchGrid();
+}
+
+// ─────────── DICE ───────────
+function rollOne(i) {
+  const v=Math.floor(Math.random()*10)+1;
+  session.dice[i]=v===10?0:v;
+  const inp=document.getElementById(`di${i}`); inp.value=v;
+  inp.classList.remove('rolling'); void inp.offsetWidth; inp.classList.add('rolling');
+  setTimeout(()=>inp.classList.remove('rolling'),450);
+  updateTicketPreview();
+}
+function onDice(i,val) {
+  let v=parseInt(val);
+  if(isNaN(v)||v<1){session.dice[i]=null;}
+  else if(v>10){v=10;document.getElementById(`di${i}`).value=10;session.dice[i]=0;}
+  else{session.dice[i]=v===10?0:v;}
+  updateTicketPreview();
+}
+function rollAll(){for(let i=0;i<5;i++) rollOne(i);}
+function clearDice() {
+  session.dice=[null,null,null,null,null];
+  for(let i=0;i<5;i++){const inp=document.getElementById(`di${i}`);if(inp)inp.value='';}
+  updateTicketPreview();
+}
+
+// ─────────── CONFIRM ROLL ───────────
+function confirmRoll() {
+  if(!day) return;
+  if(session.dice.some(v=>v===null)){alert('¡Debes tirar los 5 dados antes de confirmar!');return;}
+
+  const used = tickets.filter(t=>t.day===day.id).length;
+  if(used + session.rolls.length >= MAX) { alert('Límite de 20 boletos alcanzado hoy.'); return; }
+
+  const wn   = getWin(day.id);
+  const roll = [...session.dice];
+
+  // Store this roll
+  session.rolls.push(roll);
+  session.currentRoll++;
+
+  const done  = session.currentRoll;
+  const total = session.qty;
+  const isLast = done >= total;
+
+  // On the LAST roll, plan ALL prizes together (mixed cash+combos)
+  // until then, show a suspense placeholder
+  if(isLast) {
+    // Plan all prizes at once now that we have all rolls
+    session.rollResults = planSessionPrizes(session.rolls, wn);
+    // Show result for this (last) roll
+    const result = session.rollResults[done - 1];
+    showRollResult(result, roll, wn, done, total, true);
+  } else {
+    session.rollResults = session.rollResults || [];
+    session.rollResults.push(null);
+    showSuspenseResult(roll, wn, done, total);
+  }
+
+  updateStats(); // update boletos counter live
+  session._pendingNext = isLast ? 'finish' : 'next';
+}
+
+function showSuspenseResult(roll, wn, rollNum, totalRolls) {
+  const m = matches(roll, wn);
+  document.getElementById('mIcon').textContent  = m > 0 ? '👀' : '🎲';
+  document.getElementById('mTitle').textContent = m > 0 ? '¡COINCIDENCIA!' : 'BOLETO REGISTRADO';
+  document.getElementById('mAmount').textContent = '?';
+  document.getElementById('mAmount').style.color = day?.color || '#c8a96e';
+
+  const matchLine = m > 0
+    ? `<strong>${m}</strong> coincidencia(s) exacta(s) · Tu número: <strong>${roll.join('')}</strong>`
+    : `Tu número: <strong>${roll.join('')}</strong>`;
+
+  document.getElementById('mInfo').innerHTML =
+    `<div style="font-size:0.7rem;opacity:0.5;margin-bottom:6px">Boleto ${rollNum} de ${totalRolls}</div>
+     ${matchLine}<br>
+     <span style="font-size:0.75rem;opacity:0.65">Premio desvelado al final ✨</span>`;
+
+  const btn = document.getElementById('mBtn');
+  btn.textContent = `Siguiente Boleto (${rollNum+1}/${totalRolls}) →`;
+  btn.onclick = afterRollModal;
+  document.getElementById('modal').classList.add('show');
+}
+
+function afterRollModal() {
+  closeModal();
+  if(session._pendingNext === 'finish') {
+    finishSession();
+  } else if(session._pendingNext === 'next') {
+    clearDice();
+    updateProgress();
+    updateRollTitle();
+    updateTicketPreview();
+    session._pendingNext = null;
+  }
+}
+
+function showRollResult(result, roll, wn, rollNum, totalRolls, isLast) {
+  const m = matches(roll, wn);
+  const prize = result.amount;
+  const combo = result.combo;
+  const isCombo = !!combo;
+
+  let icon, title;
+  if(prize===0){ icon='🎱'; title='SIN PREMIO'; }
+  else if(isCombo){ icon=combo.emoji; title='¡PREMIO SORPRESA!'; }
+  else { icon=prize>=100000?'🏆':prize>=50000?'🥇':'🎉'; title='¡ENHORABUENA!'; }
+
+  document.getElementById('mIcon').textContent   = icon;
+  document.getElementById('mTitle').textContent  = title;
+  document.getElementById('mAmount').textContent = prize>0 ? prize.toLocaleString('es-ES')+'€' : '0€';
+  document.getElementById('mAmount').style.color = prize>0 ? (day?.color||'#e8c97a') : '#666';
+
+  const comboLine = isCombo
+    ? `<div style="font-family:'Cinzel Decorative',cursive;font-size:1rem;margin:4px 0 10px;opacity:0.9">${combo.name}</div>`
+    : '';
+
+  const progressLine = totalRolls > 1
+    ? `<div style="font-size:0.7rem;opacity:0.5;margin-bottom:6px">Boleto ${rollNum} de ${totalRolls}</div>`
+    : '';
+
+  const matchLine = !isCombo
+    ? `${m} coincidencia(s) · Número: <strong>${roll.join('')}</strong> · Ganador: <strong>${wn.join('')}</strong><br>`
+    : '';
+
+  document.getElementById('mInfo').innerHTML=
+    `${progressLine}${comboLine}${matchLine}`;
+
+  // Button label changes depending on whether more rolls remain
+  const btn = document.getElementById('mBtn');
+  btn.textContent = isLast ? 'Ver Resumen Final' : `Siguiente Boleto (${rollNum+1}/${totalRolls}) →`;
+  btn.onclick = afterRollModal;
+
+  document.getElementById('modal').classList.add('show');
+}
+
+function finishSession() {
+  const name = session.name.trim() || 'Anónimo';
+  const qty  = session.qty;
+  const wn   = getWin(day.id);
+  const totalSpent = qty * PRICE;
+
+  // Use pre-planned results (already shuffled/mixed)
+  const rollResults = session.rollResults;
+  const rollPrizes  = rollResults.map(r => r.amount);
+
+  // Best roll by prize amount
+  const bestRawPrize = Math.max(...rollPrizes);
+  const bestRollIdx  = rollPrizes.indexOf(bestRawPrize);
+  const bestRoll     = session.rolls[bestRollIdx];
+  const bestCombo    = rollResults[bestRollIdx].combo;
+  const awardedPrize = bestRawPrize;
+
+  // Commit total cash to global pool (session.sessionCash was set during planSessionPrizes)
+  const totalCashAwarded = rollResults.filter(r=>!r.combo && r.amount>0).reduce((a,r)=>a+r.amount,0);
+  if(totalCashAwarded > 0) commitToPool(day.id, totalCashAwarded);
+
+  // Save each roll as a separate ticket
+  const batchId = tId;
+  session.rolls.forEach((roll, i) => {
+    const matchPositions = roll.map((d, pi) => d === wn[pi] ? pi : -1).filter(p => p >= 0);
+    tickets.push({
+      day: day.id, dayName: day.name,
+      number: roll,
+      winNumber: [...wn],
+      rollPrize:    rollPrizes[i],
+      rollCombo:    rollResults[i].combo?.name || null,
+      rollMatches:  matchPositions,
+      awarded:      i === bestRollIdx ? awardedPrize : 0,
+      awardedCombo: i === bestRollIdx ? (bestCombo?.name || null) : null,
+      clientName: name, qty, spent: totalSpent,
+      ticketId: tId, color: day.color,
+      batch: batchId, batchIndex: i,
+    });
+    tId++;
+  });
+  save();
+  updateStats();
+  renderList();
+  updateClientHistory(name, qty, totalSpent, totalCashAwarded, day);
+  renderClientHistory();
+
+  // Show final summary modal
+  showFinalResult(awardedPrize, bestCombo, bestRoll, wn, name, qty, totalSpent, rollResults);
+
+  // Reset session
+  session = { name:'', qty:1, currentRoll:0, rolls:[], rollResults:[], dice:[null,null,null,null,null], sessionCash:0 };
+  document.getElementById('custName').value='';
+  document.getElementById('ticketQty').value=1;
+  clearDice();
+  updateProgress();
+  updateRollTitle();
+  updatePreviewHeader();
+}
+
+function showFinalResult(prize, combo, bestRoll, wn, name, qty, spent, rollResults) {
+  const m = matches(bestRoll, wn);
+  const isCombo = !!combo;
+
+  let icon, title;
+  if(prize===0){ icon='🎱'; title='SIN PREMIO'; }
+  else if(isCombo){ icon=combo.emoji; title='¡PREMIO SORPRESA!'; }
+  else { icon=prize>=100000?'🏆':prize>=50000?'🥇':'🎉'; title='¡ENHORABUENA!'; }
+
+  document.getElementById('mIcon').textContent   = icon;
+  document.getElementById('mTitle').textContent  = title;
+  document.getElementById('mAmount').textContent = prize>0 ? prize.toLocaleString('es-ES')+'€' : '0€';
+  document.getElementById('mAmount').style.color = prize>0 ? (day?.color||'#e8c97a') : '#666';
+
+  const comboLine = isCombo
+    ? `<div style="font-family:'Cinzel Decorative',cursive;font-size:1rem;margin:4px 0 10px;opacity:0.9">${combo.name}</div>`
+    : '';
+
+  const rollSummary = rollResults.map((r,i)=>{
+    const label = r.combo
+      ? `${r.combo.emoji} ${r.combo.name}`
+      : (r.amount>0 ? `+${r.amount.toLocaleString('es-ES')}€` : '0€');
+    return `T${i+1}: <strong>${label}</strong>`;
+  }).join(' · ');
+
+  document.getElementById('mInfo').innerHTML=
+    `${comboLine}
+     <strong>${name}</strong> · ${qty} boleto(s) · Gastado: <strong>${spent.toLocaleString('es-ES')}€</strong><br>
+     ${!isCombo ? `${m} coincidencia(s) · Número: <strong>${bestRoll.join('')}</strong> · Ganador: <strong>${wn.join('')}</strong><br>` : ''}
+     <span style="font-size:0.72rem;opacity:0.62">${rollSummary}</span>`;
+
+  const btn = document.getElementById('mBtn');
+  btn.textContent = 'Cerrar';
+  btn.onclick = closeModal;
+  document.getElementById('modal').classList.add('show');
+}
+
+// ─────────── CATEGORÍAS DE PREMIO (no-cash) ───────────
+// Cada categoría genera un "combo" con name/emoji (para mostrar) y amount
+// (valor interno de referencia, usado solo para topes/estadísticas).
+const COIN_VALUE = 750;   // valor de referencia por moneda arcade
+const ITEM_VALUE = 500;   // valor de referencia por ítem exclusivo
+
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function makeCoinsPrize(min, max) {
+  const qty = randInt(min, max);
+  return { name:`🪙 ${qty} Moneda${qty!==1?'s':''} Arcade`, emoji:'🪙', amount: qty*COIN_VALUE, qty, kind:'coins' };
+}
+function makeItemsPrize(min, max) {
+  const qty = randInt(min, max);
+  return { name:`🎁 ${qty} Ítem${qty!==1?'s':''} Exclusivo${qty!==1?'s':''}`, emoji:'🎁', amount: qty*ITEM_VALUE, qty, kind:'items' };
+}
+function makeRandomPrize(min, max) {
+  const amount = randInt(min, max);
+  return { name:'🎲 Premio Random', emoji:'🎲', amount, qty:1, kind:'random' };
+}
+
+// ─────────── PRIZE PROBABILITIES ───────────
+//
+// REGLA FUNDAMENTAL: 0 coincidencias → SIEMPRE sin premio
+//                    1+ coincidencias → SIEMPRE gana algo (cash, monedas, ítems o random)
+//
+// Tabla de variedad por nº de coincidencias exactas:
+//  1 match → 50% monedas(2-3) | 30% random(800-1500)    | 20% ítems(2)
+//  2 match → 35% cash(3k-6k)  | 20% monedas(4-6)         | 30% ítems(3-5) | 15% random(1500-3000)
+//  3 match → 40% cash(8k-15k) | 25% monedas(6-8)         | 20% ítems(5-7) | 15% random(3000-4000)
+//  4 match → 50% cash(15k-22k)| 20% monedas(8-10)        | 20% ítems(7-9) | 10% random(4000-5000)
+//  5 match → 60% cash(25k fijo)|15% monedas(10)          | 15% ítems(10)  | 10% random(5000 fijo)
+
+// m=1 es el único caso sin cash: 50% monedas | 20% items | 30% random
+function decidePrizeTypeM1(r) {
+  if(r < 0.50) return 'coins';
+  if(r < 0.70) return 'items';
+  return 'random';
+}
+
+function decidePrizeType(m) {
+  const r = Math.random();
+  if(m === 1) return decidePrizeTypeM1(r);
+  // Cada fila: [umbral_cash, umbral_monedas, umbral_items] (acumulativos); resto = random
+  const tbl = {
+    2: [0.35, 0.55, 0.85],   // 35% cash | 20% monedas | 30% items | 15% random
+    3: [0.40, 0.65, 0.85],   // 40% cash | 25% monedas | 20% items | 15% random
+    4: [0.50, 0.70, 0.90],   // 50% cash | 20% monedas | 20% items | 10% random
+    5: [0.60, 0.75, 0.90],   // 60% cash | 15% monedas | 15% items | 10% random
+  };
+  const row = tbl[Math.min(m, 5)];
+  if(r < row[0]) return 'cash';
+  if(r < row[1]) return 'coins';
+  if(r < row[2]) return 'items';
+  return 'random';
+}
+
+function buildPrizeForMatch(m, cap) {
+  if(m === 0) return { type:'none', amount:0, combo:null };
+
+  const type = decidePrizeType(m);
+
+  if(type === 'cash') return { type:'cash', amount: randCashAmount(m, cap), combo:null };
+
+  if(type === 'coins') {
+    const ranges = { 1:[2,3], 2:[4,6], 3:[6,8], 4:[8,10], 5:[10,10] };
+    const [lo,hi] = ranges[m] || [2,3];
+    const c = makeCoinsPrize(lo, hi);
+    return { type:'coins', amount:c.amount, combo:c };
+  }
+  if(type === 'items') {
+    const ranges = { 1:[2,2], 2:[3,5], 3:[5,7], 4:[7,9], 5:[10,10] };
+    const [lo,hi] = ranges[m] || [2,2];
+    const c = makeItemsPrize(lo, hi);
+    return { type:'items', amount:c.amount, combo:c };
+  }
+  // random
+  const ranges = { 1:[800,1500], 2:[1500,3000], 3:[3000,4000], 4:[4000,5000], 5:[5000,5000] };
+  const [lo,hi] = ranges[m] || [800,1500];
+  const c = makeRandomPrize(lo, hi);
+  return { type:'random', amount:c.amount, combo:c };
+}
+
+function randCashAmount(m, cap) {
+  const ranges = {
+    2: [3000,  6000],
+    3: [8000,  15000],
+    4: [15000, 22000],
+    5: [25000, 25000],
+  };
+  const [lo, hi] = ranges[m] || [3000, 6000];
+  const safeCap = cap || 25000;
+  const safeHi = Math.min(hi, safeCap);
+  const safeLo = Math.min(lo, safeHi);
+  return Math.floor(Math.random() * (safeHi - safeLo + 1)) + safeLo;
+}
+
+// Pre-plan ALL prizes for the session before any roll is shown.
+// Returns array of {amount, combo} for each roll index.
+function planSessionPrizes(rolls, wn) {
+  const cap   = getPersonCapForDay(day?.id || 'lunes');
+  const avail = sessionCashAvailable(day?.id || '');
+
+  // Step 1: build a prize for every roll based on its own match count
+  // (cash, monedas arcade, ítems exclusivos, random, o sin premio)
+  let results = rolls.map(roll => {
+    const m = matches(roll, wn);
+    return buildPrizeForMatch(m, cap);
+  });
+
+  // Step 2: cap total CASH across the session — si se excede el bote
+  // disponible, se escala el efectivo y lo que quede en 0 se convierte
+  // en premio random (el cliente nunca se queda sin nada si tenía coincidencias)
+  let totalCash = results.filter(r=>r.type==='cash').reduce((a,r)=>a+r.amount,0);
+  if(totalCash > avail && avail >= 0) {
+    const scale = avail / totalCash;
+    results = results.map(r => {
+      if(r.type !== 'cash') return r;
+      const scaled = Math.floor(r.amount * scale);
+      if(scaled <= 0) {
+        const c = makeRandomPrize(800, 1500);
+        return { type:'random', amount:c.amount, combo:c };
+      }
+      return { type:'cash', amount: scaled, combo:null };
+    });
+  }
+
+  // Commit final cash to session tracker
+  const finalCash = results.filter(r=>r.type==='cash').reduce((a,r)=>a+r.amount,0);
+  session.sessionCash = (session.sessionCash||0) + finalCash;
+
+  return results.map(r => ({ amount: r.amount, combo: r.combo }));
+}
+
+function calcPrize(num, wn) {
+  // Legacy single-roll fallback (used if pre-planning not available)
+  const m     = matches(num, wn);
+  const avail = sessionCashAvailable(day?.id || '');
+  const cap   = getPersonCapForDay(day?.id || 'lunes');
+
+  const result = buildPrizeForMatch(m, cap);
+  if(result.type === 'cash') {
+    const amount = Math.min(result.amount, avail > 0 ? avail : cap);
+    session.sessionCash = (session.sessionCash||0) + amount;
+    return { amount, combo: null };
+  }
+  return { amount: result.amount, combo: result.combo };
+}
+function matches(num, wn) {
+  let m=0;
+  for(let i=0;i<5;i++){
+    if(num[i]===wn[i]) m++;
+  }
+  return m;
+}
+
+// ─────────── UI UPDATES ───────────
+function updateProgress() {
+  const done  = session.currentRoll;
+  const total = session.qty;
+  const status = document.getElementById('rollStatus');
+  if(!status) return;
+  if(done===0 && total===1) { status.innerHTML=''; return; }
+  if(done===0) { status.innerHTML=`<span>Tirada <strong>1</strong> de <strong>${total}</strong></span>`; return; }
+  if(done<total) { status.innerHTML=`<span>Tirada <strong>${done+1}</strong> de <strong>${total}</strong></span>`; return; }
+  status.innerHTML=`<span>✦ Todas las tiradas completadas ✦</span>`;
+}
+
+function updateRollTitle() {
+  const done  = session.currentRoll;
+  const total = session.qty;
+  const el = document.getElementById('diceTitle');
+  if(total===1) { el.textContent='✦ Tira los Dados ✦'; return; }
+  if(done<total) { el.textContent=`✦ Boleto ${done+1} de ${total} — Tira los Dados ✦`; return; }
+  el.textContent='✦ Sesión Completada ✦';
+}
+
+function updateTicketPreview() {
+  const c=document.getElementById('tDigits'); c.innerHTML='';
+  for(let i=0;i<5;i++){
+    const div=document.createElement('div'); div.className='t-digit';
+    const v=session.dice[i]; div.textContent=v!==null?v:'?';
+    if(v===null) div.style.opacity='0.28'; c.appendChild(div);
+  }
+  const rollNum = session.currentRoll+1;
+  const total   = session.qty;
+  document.getElementById('tTicketNum').textContent=`#${String(tId).padStart(7,'0')} · Tirada ${rollNum}/${total}`;
+  document.getElementById('tPrice').textContent=`${PRICE.toLocaleString('es-ES')}€ / boleto`;
+}
+
+function updatePreviewHeader() {
+  const name = session.name || document.getElementById('custName')?.value || '';
+  document.getElementById('tClient').textContent = name ? `Cliente: ${name}` : '';
+  if(day) {
+    document.getElementById('tDay').textContent=`— ${day.name} —`;
+    document.getElementById('tName').style.color=day.color;
+  }
+}
+
+function updateStats() {
+  if(!day) return;
+  const dt  = tickets.filter(t=>t.day===day.id);
+  const qty = dt.length;
+  const batches = {};
+  dt.forEach(t=>{ if(t.batchIndex===0) batches[t.batch]=(t.spent||PRICE); });
+  const spent = Object.values(batches).reduce((a,b)=>a+b,0);
+  const awarded = {};
+  dt.forEach(t=>{ if(!awarded[t.batch]) awarded[t.batch]=0; awarded[t.batch]=Math.max(awarded[t.batch],t.awarded||0); });
+  const won = Object.values(awarded).reduce((a,b)=>a+b,0);
+  // Boletos: show rolls done in current session / session total, then saved tickets / MAX
+  const sessionDone = session.currentRoll || 0;
+  const sessionTotal = session.qty || 1;
+  if(sessionDone > 0 && sessionDone < sessionTotal) {
+    document.getElementById('sSold').textContent=`${qty + sessionDone}/${qty + sessionTotal}`;
+  } else {
+    document.getElementById('sSold').textContent=`${qty}/${Math.max(MAX, qty + sessionTotal)}`;
+  }  document.getElementById('sSpent').textContent=spent.toLocaleString('es-ES')+'€';
+  document.getElementById('sWon').textContent=won.toLocaleString('es-ES')+'€';
+
+  // Pool indicator — shows per-person cash cap and global remaining
+  const dailyRem  = getDailyRemaining(day.id);
+  const perPerson = getPersonCap(day.id);
+  const dayCapMax = getPersonCapForDay(day.id);
+  const poolEl    = document.getElementById('sPool');
+  const poolBox   = document.getElementById('sPoolBox');
+  if(poolEl) {
+    poolEl.textContent = dayCapMax.toLocaleString('es-ES')+'€';
+    const pct = dailyRem / DAILY_LIMIT;
+    poolEl.style.color = pct > 0.5 ? '' : pct > 0.2 ? '#e8d47a' : '#e87a7a';
+    if(poolBox) {
+      poolBox.title = `Máx. por persona: ${dayCapMax.toLocaleString('es-ES')}€ · Bote restante: ${dailyRem.toLocaleString('es-ES')}€ / ${DAILY_LIMIT.toLocaleString('es-ES')}€`;
+      const lblEl = document.getElementById('sPoolLbl');
+      if(lblEl) lblEl.textContent = 'Máx. / Cliente';
+    }
+  }
+}
+
+function renderList() {
+  if(!day) return;
+  const section=document.getElementById('purchSection');
+  const list=document.getElementById('tList');
+  const dt=tickets.filter(t=>t.day===day.id&&t.batchIndex===0);
+  if(dt.length===0){section.style.display='none';return;}
+  section.style.display='block'; list.innerHTML='';
+
+  dt.slice().reverse().forEach(t=>{
+    const batchTickets = tickets.filter(x=>x.batch===t.batch).sort((a,b)=>a.batchIndex-b.batchIndex);
+    const bestAwarded  = Math.max(...batchTickets.map(x=>x.awarded||0));
+    const bestRoll     = batchTickets.find(x=>(x.awarded||0)===bestAwarded)?.number||t.number;
+    const prizeClass   = bestAwarded>0?'win':'lose';
+    const bestComboName= batchTickets.find(x=>(x.awarded||0)===bestAwarded)?.awardedCombo||null;
+    const prizeText    = bestAwarded>0
+      ? (bestComboName ? `${bestComboName} · +${bestAwarded.toLocaleString('es-ES')}€` : `+${bestAwarded.toLocaleString('es-ES')}€`)
+      : 'Sin premio';
+    const qLabel = t.qty>1?` ×${t.qty}`:'';
+    const hasMultiple = batchTickets.length > 1;
+
+    // Build per-roll rows HTML
+    let rollsHTML = '';
+    batchTickets.forEach((r, i) => {
+      const rPrize  = r.rollPrize || 0;
+      const rCombo  = r.rollCombo || null;
+      const rClass  = rPrize>0 ? 'win' : 'lose';
+      const rLabel  = rCombo
+        ? `${rCombo} · +${rPrize.toLocaleString('es-ES')}€`
+        : (rPrize>0 ? `+${rPrize.toLocaleString('es-ES')}€` : 'Sin premio');
+      const isBest  = r.awarded > 0 ? ' ★' : '';
+      rollsHTML += `
+        <div class="roll-detail">
+          <span style="opacity:0.45;min-width:60px">Boleto ${i+1}</span>
+          <span class="roll-detail-num" style="color:${r.color}">${r.number.join(' ')}</span>
+          <span class="roll-detail-prize ${rClass}">${rLabel}${isBest}</span>
+        </div>`;
+    });
+
+    const batchId = t.batch;
+    const itemId  = `titem-${batchId}`;
+    const rollsId = `rolls-${batchId}`;
+    const togId   = `tog-${batchId}`;
+
+    const item = document.createElement('div');
+    item.className='titem slide-in';
+    item.id=itemId;
+    item.style.borderColor=bestAwarded>0?day.color:'rgba(200,169,110,0.2)';
+    item.innerHTML=`
+      <div class="titem-header" onclick="toggleRolls('${rollsId}','${togId}')">
+        <span style="font-size:0.58rem;opacity:0.38">#${String(t.ticketId).padStart(7,'0')}</span>
+        <span class="titem-num" style="color:${t.color}">${bestRoll.join(' ')}</span>
+        <span class="titem-name">${t.clientName}${qLabel}</span>
+        <span class="titem-prize ${prizeClass}">${prizeText}</span>
+        ${hasMultiple ? `<span class="titem-toggle" id="${togId}">▼</span>` : '<span></span>'}
+        <button class="tcap" onclick="event.stopPropagation();captureBatchResult(${batchId})" title="Capturar resultado">📸</button>
+        <button class="tdel" onclick="event.stopPropagation();delBatch(${batchId})">✕</button>
+      </div>
+      ${hasMultiple ? `<div class="titem-rolls" id="${rollsId}">${rollsHTML}</div>` : ''}
+    `;
+    list.appendChild(item);
+  });
+}
+
+function toggleRolls(rollsId, togId) {
+  const rolls = document.getElementById(rollsId);
+  const tog   = document.getElementById(togId);
+  if(!rolls) return;
+  const open = rolls.classList.toggle('open');
+  if(tog) tog.classList.toggle('open', open);
+}
+
+function delBatch(batch) {
+  tickets=tickets.filter(t=>t.batch!==batch);
+  save(); updateStats(); renderList();
+}
+
+// ─────────── MODAL CLOSE ───────────
+function closeModal(){
+  document.getElementById('modal').classList.remove('show');
+  const btn = document.getElementById('mBtn');
+  btn.textContent = 'Continuar';
+  btn.onclick = closeModal;
+}
+
+// ─────────── CLEAR SESSION ───────────
+function confirmClear() {
+  if(!day) return;
+  const n=tickets.filter(t=>t.day===day.id).length;
+  if(n===0){doReset();return;}
+  if(confirm(`¿Limpiar los ${n} boleto(s) de ${day.name} y preparar para el siguiente cliente?`)) doReset();
+}
+function doReset() {
+  if(!day) return;
+  tickets=tickets.filter(t=>t.day!==day.id);
+  save();
+  session={name:'',qty:1,currentRoll:0,rolls:[],rollResults:[],dice:[null,null,null,null,null],sessionCash:0};
+  document.getElementById('custName').value='';
+  document.getElementById('ticketQty').value=1;
+  clearDice();
+  updateProgress();
+  updateRollTitle();
+  updatePreviewHeader();
+  updateStats();
+  renderList();
+}
+
+// ─────────── CAPTURE ───────────
+
+// Capture the ticket preview (all boletos in session shown on canvas)
+async function captureTicket() {
+  if(!day){alert('Selecciona un día primero.');return;}
+  const col = day.color;
+  const clientName = (document.getElementById('custName')?.value||'').trim();
+  const rolls = session.rolls.length > 0 ? session.rolls : (session.dice.some(v=>v!==null) ? [session.dice] : null);
+  if(!rolls){ alert('Completa al menos un boleto primero.'); return; }
+
+  const rowH   = 60;
+  const headerH= 110;
+  const footerH= 40;
+  const w      = 580;
+  const h      = headerH + rolls.length * rowH + footerH;
+
+  const cv = document.createElement('canvas'); cv.width=w; cv.height=h;
+  const cx = cv.getContext('2d');
+
+  // Background
+  cx.fillStyle = '#0d0d0d';
+  cx.fillRect(0,0,w,h);
+
+  // Border
+  cx.strokeStyle = col; cx.lineWidth = 2;
+  cx.strokeRect(10,10,w-20,h-20);
+
+  // Deco verticals
+  cx.strokeStyle = col+'33'; cx.lineWidth=1.5; cx.setLineDash([4,6]);
+  cx.beginPath(); cx.moveTo(20,10); cx.lineTo(20,h-10); cx.stroke();
+  cx.beginPath(); cx.moveTo(w-20,10); cx.lineTo(w-20,h-10); cx.stroke();
+  cx.setLineDash([]);
+
+  // Header
+  cx.textAlign='center';
+  cx.fillStyle=col+'66'; cx.font='10px serif'; cx.fillText('ARCADE', w/2, 32);
+  cx.fillStyle=col; cx.font='bold 22px serif'; cx.fillText('Lotería Diaria', w/2, 56);
+  cx.fillStyle=col+'bb'; cx.font='12px serif'; cx.fillText(`— ${day.name} —`, w/2, 74);
+  if(clientName){
+    cx.fillStyle=col+'88'; cx.font='11px sans-serif';
+    cx.fillText(`Cliente: ${clientName}`, w/2, 90);
+  }
+
+  // Divider
+  cx.strokeStyle=col+'44'; cx.setLineDash([6,6]); cx.lineWidth=1;
+  cx.beginPath(); cx.moveTo(28,headerH-4); cx.lineTo(w-28,headerH-4); cx.stroke();
+  cx.setLineDash([]);
+
+  // Each boleto row
+  rolls.forEach((roll, ri) => {
+    const y = headerH + ri * rowH;
+    const result = session.rollResults?.[ri];
+    const prize  = result?.amount || 0;
+    const combo  = result?.combo?.name || null;
+    const prizeLabel = prize > 0 ? (combo ? combo.replace(/^🎁\s*/,'') : `+${prize.toLocaleString('es-ES')}€`) : '';
+
+    // Row number
+    cx.fillStyle = col+'55'; cx.font='10px sans-serif'; cx.textAlign='left';
+    cx.fillText(`Boleto ${ri+1}`, 30, y+22);
+
+    // Digits
+    const dw=38, dh=44, gap=6;
+    const totalW = 5*dw + 4*gap;
+    const dx = (w - totalW) / 2;
+    roll.forEach((d,di) => {
+      const rx = dx + di*(dw+gap);
+      const ry = y+6;
+      cx.strokeStyle = col; cx.lineWidth=1;
+      cx.strokeRect(rx, ry, dw, dh);
+      cx.fillStyle = col; cx.font='bold 24px serif'; cx.textAlign='center';
+      cx.fillText(d!==null?String(d):'?', rx+dw/2, ry+30);
+    });
+
+    // Prize label
+    if(prizeLabel) {
+      cx.fillStyle = '#7ae880'; cx.font='bold 11px sans-serif'; cx.textAlign='right';
+      cx.fillText(prizeLabel, w-30, y+36);
+    } else if(result && prize===0) {
+      cx.fillStyle = col+'44'; cx.font='11px sans-serif'; cx.textAlign='right';
+      cx.fillText('Sin premio', w-30, y+36);
+    }
+
+    // Row divider
+    cx.strokeStyle=col+'18'; cx.lineWidth=1; cx.setLineDash([]);
+    cx.beginPath(); cx.moveTo(28, y+rowH-1); cx.lineTo(w-28, y+rowH-1); cx.stroke();
+  });
+
+  // Footer
+  const fy = headerH + rolls.length*rowH + 14;
+  cx.fillStyle=col+'55'; cx.font='10px sans-serif'; cx.textAlign='left';
+  cx.fillText(`${PRICE.toLocaleString('es-ES')}€ / boleto · ${rolls.length} boleto(s)`, 30, fy);
+  cx.textAlign='right';
+  cx.fillText(`#${String(tId).padStart(7,'0')}`, w-30, fy);
+
+  const nm = clientName.replace(/\s+/g,'-').toLowerCase() || 'boleto';
+  const a  = document.createElement('a');
+  a.download = `loteria-${day.id}-${nm}-${Date.now()}.png`;
+  a.href = cv.toDataURL('image/png'); a.click();
+}
+
+// Capture the results list for a given batch (photo 2 style)
+function captureBatchResult(batchId) {
+  const col  = day?.color || '#c8a96e';
+  const bg   = day?.bg    || '#0d0d0d';
+  const batchTickets = tickets.filter(x=>x.batch===batchId).sort((a,b)=>a.batchIndex-b.batchIndex);
+  if(!batchTickets.length) return;
+  const clientName = batchTickets[0].clientName || '';
+  const n = batchTickets.length;
+
+  // Layout
+  const W    = 560;
+  const PAD  = 22;
+  const HDR  = 96;
+  const DIVH = 10;
+  const ROWH = 82;   // tall enough for digits + coincidencias label
+  const FTRH = 40;
+  const H    = HDR + DIVH + n * ROWH + DIVH + FTRH;
+
+  const cv = document.createElement('canvas');
+  cv.width = W * 2; cv.height = H * 2;
+  const cx = cv.getContext('2d');
+  cx.scale(2, 2);
+
+  // ── Background ──
+  cx.fillStyle = bg; cx.fillRect(0, 0, W, H);
+
+  // ── Outer border ──
+  cx.strokeStyle = col; cx.lineWidth = 2;
+  cx.strokeRect(6, 6, W - 12, H - 12);
+
+  // ── Dashed vertical accent lines ──
+  function dashedVLine(x) {
+    cx.save(); cx.strokeStyle = col; cx.lineWidth = 1.5; cx.globalAlpha = 0.22;
+    cx.setLineDash([4, 8]);
+    cx.beginPath(); cx.moveTo(x, 12); cx.lineTo(x, H - 12); cx.stroke();
+    cx.restore();
+  }
+  dashedVLine(16); dashedVLine(W - 16);
+
+  // ── Dashed horizontal divider ──
+  function dashedHLine(y) {
+    cx.save(); cx.strokeStyle = col; cx.lineWidth = 1; cx.globalAlpha = 0.32;
+    cx.setLineDash([6, 6]);
+    cx.beginPath(); cx.moveTo(PAD, y); cx.lineTo(W - PAD, y); cx.stroke();
+    cx.restore();
+  }
+
+  // ── Header ──
+  cx.textAlign = 'center';
+  cx.fillStyle = col; cx.globalAlpha = 0.45;
+  cx.font = '9px serif';
+  cx.fillText('ARCADE', W / 2, 26); cx.globalAlpha = 1;
+
+  cx.fillStyle = col;
+  cx.font = 'bold 20px "Cinzel Decorative", serif';
+  cx.fillText('Lotería Diaria', W / 2, 50);
+
+  cx.fillStyle = col; cx.globalAlpha = 0.72;
+  cx.font = '11px "IM Fell English SC", serif';
+  cx.fillText(`— ${day?.name || ''} —`, W / 2, 66); cx.globalAlpha = 1;
+
+  if(clientName) {
+    cx.fillStyle = col; cx.globalAlpha = 0.75;
+    cx.font = '10px Lato, sans-serif';
+    cx.fillText(`Cliente: ${clientName}`, W / 2, 82); cx.globalAlpha = 1;
+  }
+
+  dashedHLine(HDR);
+
+  // ── Boleto rows ──
+  batchTickets.forEach((t, ri) => {
+    const rowY    = HDR + DIVH + ri * ROWH;
+    const prize   = t.rollPrize || 0;
+    const combo   = t.rollCombo || null;
+    const isCash  = prize > 0 && !combo;
+    const isCombo = prize > 0 && !!combo;
+    const isWin   = isCash || isCombo;
+    const matchPos = t.rollMatches || [];
+
+    // Row background
+    if(isCash)       { cx.fillStyle = 'rgba(122,232,128,0.06)'; cx.fillRect(20, rowY, W-40, ROWH); }
+    else if(isCombo) { cx.fillStyle = 'rgba(232,200,80,0.07)';  cx.fillRect(20, rowY, W-40, ROWH); }
+
+    // Left accent stripe
+    if(isCash)       { cx.fillStyle = '#7ae880'; cx.fillRect(20, rowY+2, 3, ROWH-4); }
+    else if(isCombo) { cx.fillStyle = '#e8c850'; cx.fillRect(20, rowY+2, 3, ROWH-4); }
+
+    // Boleto label
+    const labelCol = isCash ? '#7ae880' : isCombo ? '#e8c850' : col;
+    cx.fillStyle = labelCol; cx.globalAlpha = isWin ? 0.9 : 0.42;
+    cx.font = '8px Lato, sans-serif'; cx.textAlign = 'left';
+    cx.fillText(`Boleto ${ri + 1}`, PAD + 4, rowY + 14); cx.globalAlpha = 1;
+
+    // Digit boxes
+    const DW = 40, DH = 50, DG = 6;
+    const totalDW = 5*DW + 4*DG;
+    const dx = (W - totalDW) / 2;
+    const digitCol = isCash ? '#7ae880' : isCombo ? '#e8c850' : col;
+
+    t.number.forEach((d, di) => {
+      const rx = dx + di*(DW+DG);
+      const ry = rowY + 10;
+      const isMatch = matchPos.includes(di);
+
+      // Fill
+      cx.fillStyle = 'rgba(0,0,0,0.4)'; cx.fillRect(rx, ry, DW, DH);
+      if(isMatch && isCash)       { cx.fillStyle='rgba(122,232,128,0.28)'; cx.fillRect(rx,ry,DW,DH); }
+      else if(isMatch && isCombo) { cx.fillStyle='rgba(232,200,80,0.28)';  cx.fillRect(rx,ry,DW,DH); }
+      else if(isCash)             { cx.fillStyle='rgba(122,232,128,0.06)'; cx.fillRect(rx,ry,DW,DH); }
+      else if(isCombo)            { cx.fillStyle='rgba(232,200,80,0.06)';  cx.fillRect(rx,ry,DW,DH); }
+
+      // Border
+      cx.strokeStyle = isMatch ? digitCol : digitCol;
+      cx.globalAlpha = isMatch ? 1 : (isWin ? 0.45 : 0.35);
+      cx.lineWidth   = isMatch ? 2.5 : 1;
+      cx.strokeRect(rx, ry, DW, DH);
+
+      // Match dot above box
+      if(isMatch) {
+        cx.fillStyle = digitCol; cx.globalAlpha = 1;
+        cx.beginPath(); cx.arc(rx + DW/2, ry - 5, 3, 0, Math.PI*2); cx.fill();
+      }
+
+      // Digit
+      cx.fillStyle   = isMatch ? digitCol : (isWin ? digitCol : col);
+      cx.globalAlpha = isMatch ? 1 : (isWin ? 0.65 : 0.45);
+      cx.font = `bold ${isMatch ? 28 : 24}px "Playfair Display", serif`;
+      cx.textAlign = 'center';
+      cx.fillText(String(d), rx + DW/2, ry + DH - 8);
+      cx.globalAlpha = 1;
+    });
+
+    // Prize label (right, vertically centred)
+    const prizeLabel = prize > 0
+      ? (combo ? combo.replace(/^[\W]+/, '') : `+${prize.toLocaleString('es-ES')}€`)
+      : 'Sin premio';
+    cx.fillStyle   = isCash ? '#7ae880' : isCombo ? '#e8c850' : col;
+    cx.globalAlpha = isWin ? 1 : 0.28;
+    cx.font = `bold ${isWin ? 10 : 9}px Lato, sans-serif`;
+    cx.textAlign = 'right';
+    cx.fillText(prizeLabel, W - PAD - 4, rowY + ROWH/2 + 4);
+    cx.globalAlpha = 1;
+
+    // Coincidencias label with exact matching digits
+    if(isWin && matchPos.length > 0) {
+      const posInfo = matchPos.map(p => {
+        const digitVal = t.number[p];
+        return `P${p+1}:${digitVal}`;
+      }).join('  ·  ');
+      cx.fillStyle   = isCash ? '#7ae880' : '#e8c850';
+      cx.globalAlpha = 0.85;
+      cx.font        = '8px Lato, sans-serif';
+      cx.textAlign   = 'center';
+      cx.fillText(`✦ Coincide → ${posInfo} ✦`, W / 2, rowY + ROWH - 6);
+      cx.globalAlpha = 1;
+    }
+
+    // Row divider
+    if(ri < n - 1) {
+      cx.save(); cx.strokeStyle = col; cx.lineWidth = 1; cx.globalAlpha = 0.08;
+      cx.setLineDash([]);
+      cx.beginPath(); cx.moveTo(PAD, rowY+ROWH); cx.lineTo(W-PAD, rowY+ROWH); cx.stroke();
+      cx.restore();
+    }
+  });
+
+  dashedHLine(HDR + DIVH + n * ROWH + 2);
+
+  // ── Footer ──
+  const fy = HDR + DIVH + n * ROWH + DIVH + 16;
+  const totalCash = batchTickets.reduce((s,t) => s + (t.rollCombo ? 0 : (t.rollPrize||0)), 0);
+
+  cx.fillStyle = col; cx.globalAlpha = 0.55;
+  cx.font = '9px Lato, sans-serif'; cx.textAlign = 'left';
+  cx.fillText(`${PRICE.toLocaleString('es-ES')}€ / boleto · ${n} boleto(s) · ${(batchTickets[0].spent||0).toLocaleString('es-ES')}€ total`, PAD, fy);
+  cx.globalAlpha = 1;
+
+  cx.fillStyle   = totalCash > 0 ? '#7ae880' : col;
+  cx.globalAlpha = totalCash > 0 ? 1 : 0.5;
+  cx.font = 'bold 11px "Playfair Display", serif'; cx.textAlign = 'right';
+  cx.fillText(`💶 Efectivo: +${totalCash.toLocaleString('es-ES')}€`, W - PAD, fy);
+  cx.globalAlpha = 1;
+
+  const nm = (clientName||'resultado').replace(/\s+/g,'-').toLowerCase();
+  const a  = document.createElement('a');
+  a.download = `resultado-${day?.id||'dia'}-${nm}-${Date.now()}.png`;
+  a.href = cv.toDataURL('image/png'); a.click();
+}
+
+// Load html2canvas
+const sc=document.createElement('script');
+sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+document.head.appendChild(sc);
+
+// ─────────── CLIENT HISTORY ───────────
+function clientKey(name) {
+  return name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'_');
+}
+
+function updateClientHistory(name, qty, spent, cashWon, dayObj) {
+  const key = clientKey(name);
+  if(!clientHistory[key]) {
+    clientHistory[key] = { name: name.trim(), totalBoletos: 0, sessions: [] };
+  }
+  const entry = clientHistory[key];
+  // Update display name if new session
+  entry.name = name.trim();
+  entry.totalBoletos = (entry.totalBoletos || 0) + qty;
+
+  const today = new Date();
+  entry.sessions.push({
+    dayId:    dayObj.id,
+    dayName:  dayObj.name,
+    dayColor: dayObj.color,
+    date:     `${today.getDate()}/${today.getMonth()+1}/${today.getFullYear()}`,
+    weekTs:   today.getTime(),  // for weekly cap calculation
+    qty,
+    spent,
+    cashWon,
+  });
+  // Update total weekly cash won (recalculated on render)
+  save();
+}
+
+function renderClientHistory() {
+  const list = document.getElementById('histList');
+  if(!list) return;
+
+  const keys = Object.keys(clientHistory);
+  if(keys.length === 0) {
+    list.innerHTML = '<div style="opacity:0.35;font-size:0.75rem;text-align:center;padding:12px">Aún no hay clientes registrados</div>';
+    return;
+  }
+
+  // Sort: incomplete first (less than MAX), then complete; within each group by most boletos
+  keys.sort((a, b) => {
+    const ca = clientHistory[a], cb = clientHistory[b];
+    const aFull = ca.totalBoletos >= MAX, bFull = cb.totalBoletos >= MAX;
+    if(aFull !== bFull) return aFull ? 1 : -1;
+    return cb.totalBoletos - ca.totalBoletos;
+  });
+
+  list.innerHTML = '';
+  keys.forEach(key => {
+    const c       = clientHistory[key];
+    const total   = c.totalBoletos || 0;
+    const left    = Math.max(0, MAX - total);
+    const pct     = Math.min(100, Math.round((total / MAX) * 100));
+    const full    = total >= MAX;
+
+    // Weekly cash
+    const weeklyCash = getClientWeeklyCash(c.name);
+    const weeklyLeft = Math.max(0, WEEKLY_PERSON_CAP - weeklyCash);
+    const weeklyPct  = Math.min(100, Math.round((weeklyCash / WEEKLY_PERSON_CAP) * 100));
+    const weeklyCapped = weeklyCash >= WEEKLY_PERSON_CAP;
+
+    const col = c.sessions.length > 0 ? c.sessions[c.sessions.length-1].dayColor : '#c8a96e';
+
+    const card = document.createElement('div');
+    card.className = 'hitem slide-in' + (full ? ' hitem-complete' : '');
+    card.style.borderColor = weeklyCapped ? '#e8c850aa' : (full ? col+'88' : col+'44');
+
+    // Group sessions by day for badges
+    const dayGroups = {};
+    c.sessions.forEach(s => {
+      const k2 = s.dayId + '_' + s.date;
+      if(!dayGroups[k2]) dayGroups[k2] = { dayName: s.dayName, dayColor: s.dayColor, date: s.date, qty: 0, cashWon: 0 };
+      dayGroups[k2].qty     += s.qty;
+      dayGroups[k2].cashWon += s.cashWon;
+    });
+
+    const badges = Object.values(dayGroups).map(g =>
+      `<span class="hday-badge" style="border-color:${g.dayColor};color:${g.dayColor}">
+        ${g.dayName} ${g.date} · ${g.qty} boleto${g.qty!==1?'s':''}${g.cashWon>0?` · +${g.cashWon.toLocaleString('es-ES')}€`:''}
+      </span>`
+    ).join('');
+
+    // Weekly cap bar color
+    const wColor = weeklyCapped ? '#e8c850' : weeklyPct > 70 ? '#e8a07a' : '#7ae880';
+
+    card.innerHTML = `
+      <div class="hitem-header">
+        <div class="hitem-name" style="color:${col}">${c.name}</div>
+        <div class="hitem-count" style="color:${col}">${total}/${MAX}</div>
+        <div class="hitem-left">${full ? '✓ boletos' : `faltan ${left}`}</div>
+        <button class="hdel" onclick="deleteClientHistory('${key}')">✕</button>
+      </div>
+      <!-- Boletos progress -->
+      <div style="font-size:0.6rem;opacity:0.45;margin-bottom:3px">Boletos</div>
+      <div class="hprogress-bg" style="margin-bottom:8px">
+        <div class="hprogress-fill" style="width:${pct}%;background:${col};opacity:${full?0.4:0.7}"></div>
+      </div>
+      <!-- Weekly cash cap -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
+        <span style="font-size:0.6rem;opacity:0.45">💶 Efectivo semana</span>
+        <span style="font-size:0.68rem;color:${wColor};font-weight:700">
+          ${weeklyCash.toLocaleString('es-ES')}€ / ${WEEKLY_PERSON_CAP.toLocaleString('es-ES')}€
+          ${weeklyCapped ? ' 🔒' : `· faltan ${weeklyLeft.toLocaleString('es-ES')}€`}
+        </span>
+      </div>
+      <div class="hprogress-bg" style="margin-bottom:8px">
+        <div class="hprogress-fill" style="width:${weeklyPct}%;background:${wColor};opacity:0.7"></div>
+      </div>
+      <div class="hitem-days">${badges}</div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function deleteClientHistory(key) {
+  if(confirm(`¿Borrar el historial de "${clientHistory[key]?.name}"?`)) {
+    delete clientHistory[key];
+    save();
+    renderClientHistory();
+  }
+}
+
+function confirmClearAllHistory() {
+  if(confirm('¿Borrar el historial completo de todos los clientes?')) {
+    clientHistory = {};
+    save();
+    renderClientHistory();
+  }
+}
+</script>
+</body>
+</html>
